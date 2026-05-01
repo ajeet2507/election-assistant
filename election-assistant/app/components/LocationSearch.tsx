@@ -8,45 +8,40 @@ interface LocationSearchProps {
   isLoading?: boolean;
 }
 
-declare global {
-  interface Window {
-    google: {
-      maps: {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Map: any;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Marker: any;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        InfoWindow: any;
-        Animation: { DROP: number };
-        SymbolPath: { CIRCLE: number };
-        places: {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Autocomplete: any;
-        };
-      };
-    };
-    initMap: () => void;
-  }
-}
+
 
 export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetLocation, isLoading }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const autocompleteRef = useRef<any>(null);
 
+  // Add state for session token
+  const sessionTokenRef = useRef<any>(null);
+
   useEffect(() => {
     const initAutocomplete = () => {
-      if (!window.google || !window.google.maps || !window.google.maps.places || !inputRef.current) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const win = window as any;
+      if (!win.google || !win.google.maps || !win.google.maps.places || !inputRef.current) return;
 
-      autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
+      // 1. Initialize Session Token for billing optimization
+      if (!sessionTokenRef.current) {
+        sessionTokenRef.current = new win.google.maps.places.AutocompleteSessionToken();
+      }
+
+      autocompleteRef.current = new win.google.maps.places.Autocomplete(inputRef.current, {
         fields: ['formatted_address', 'geometry', 'name'],
         types: ['geocode', 'establishment'],
+        sessionToken: sessionTokenRef.current // Apply session token
       });
 
       autocompleteRef.current.addListener('place_changed', () => {
         if (autocompleteRef.current) {
           const place = autocompleteRef.current.getPlace();
+          
+          // Reset session token after a successful selection
+          sessionTokenRef.current = new win.google.maps.places.AutocompleteSessionToken();
+
           if (place.geometry && place.geometry.location) {
             const lat = place.geometry.location.lat();
             const lng = place.geometry.location.lng();
@@ -58,7 +53,9 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetL
 
     // Check if google maps is loaded every second until it's ready
     const interval = setInterval(() => {
-      if (window.google && window.google.maps && window.google.maps.places) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const win = window as any;
+      if (win.google && win.google.maps && win.google.maps.places) {
         initAutocomplete();
         clearInterval(interval);
       }
@@ -66,6 +63,43 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetL
 
     return () => clearInterval(interval);
   }, [onSearch]);
+
+  const handleGetLocationWithGeocoding = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const win = window as any;
+    if (!win.google || !win.google.maps) {
+       onGetLocation(); // fallback
+       return;
+    }
+    
+    // Call the parent's loading state trigger
+    onGetLocation();
+    
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          
+          // Use Geocoder API to get the formatted address
+          const geocoder = new win.google.maps.Geocoder();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          geocoder.geocode({ location: { lat, lng } }, (results: any[], status: any) => {
+            if (status === "OK" && results && results[0]) {
+              const address = results[0].formatted_address;
+              if (inputRef.current) inputRef.current.value = address;
+              onSearch(address, { lat, lng });
+            } else {
+              onSearch(`${lat}, ${lng}`, { lat, lng });
+            }
+          });
+        },
+        (error) => {
+          console.error("Error getting location", error);
+        }
+      );
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -97,7 +131,7 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetL
           Search Booths
         </button>
         <button 
-          onClick={onGetLocation}
+          onClick={handleGetLocationWithGeocoding}
           disabled={isLoading}
           className="p-3 bg-white border border-gray-200 rounded-xl text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all shadow-sm active:scale-[0.98] disabled:opacity-50"
           title="Use current location"

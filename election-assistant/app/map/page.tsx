@@ -47,10 +47,53 @@ const mockBooths: Booth[] = [
 
 export default function MapPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [selectedBoothId, setSelectedBoothId] = useState<string | null>(mockBooths[0].id);
+  const [selectedBoothId, setSelectedBoothId] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [mapCenter, setMapCenter] = useState({ lat: 19.0760, lng: 72.8777 });
   const [showDrawer, setShowDrawer] = useState(true);
+  const [booths, setBooths] = useState<Booth[]>([]);
+  const [isSearchingNearby, setIsSearchingNearby] = useState(false);
+
+  // Fetch nearby places dynamically
+  React.useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const win = window as any;
+    if (!win.google || !win.google.maps || !win.google.maps.places) return;
+    
+    setIsSearchingNearby(true);
+    
+    const maps = win.google.maps;
+    
+    // Create a dummy div for PlacesService (required by API)
+    const dummyElement = document.createElement('div');
+    const service = new maps.places.PlacesService(dummyElement);
+    
+    const request = {
+      location: new maps.LatLng(mapCenter.lat, mapCenter.lng),
+      radius: 3000, // 3km radius
+      type: 'school' // Schools are commonly used as polling stations
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    service.nearbySearch(request, (results: any[], status: any) => {
+      setIsSearchingNearby(false);
+      if (status === maps.places.PlacesServiceStatus.OK && results) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const newBooths: Booth[] = results.slice(0, 10).map((place: any) => ({
+          id: place.place_id || Math.random().toString(),
+          name: place.name || 'Polling Station',
+          address: place.vicinity || 'Address not available',
+          distance: 'Nearby', // In a real app, you'd calculate exact distance with Geometry API
+          lat: place.geometry?.location?.lat() || mapCenter.lat,
+          lng: place.geometry?.location?.lng() || mapCenter.lng
+        }));
+        setBooths(newBooths);
+        if (newBooths.length > 0) setSelectedBoothId(newBooths[0].id);
+      } else {
+        setBooths([]);
+      }
+    });
+  }, [mapCenter]);
 
   const handleGetLocation = () => {
     setIsLocating(true);
@@ -84,10 +127,10 @@ export default function MapPage() {
             {/* Map View */}
             <div className="absolute inset-0 z-0">
               <MapView 
-                booths={mockBooths} 
+                booths={booths} 
                 selectedBoothId={selectedBoothId}
                 onMarkerClick={(id) => {
-                  const booth = mockBooths.find(b => b.id === id);
+                  const booth = booths.find(b => b.id === id);
                   if (booth) handleBoothSelect(booth);
                 }}
                 center={mapCenter}
@@ -117,7 +160,7 @@ export default function MapPage() {
                     className="hidden lg:block pointer-events-auto"
                   >
                     <div className="glass-card !bg-white/90 p-6 rounded-[2rem] shadow-2xl border-indigo-100">
-                      {mockBooths.find(b => b.id === selectedBoothId) && (
+                      {booths.find(b => b.id === selectedBoothId) && (
                         <div className="space-y-4">
                           <div className="flex items-start justify-between">
                             <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-100">
@@ -128,12 +171,12 @@ export default function MapPage() {
                             </button>
                           </div>
                           <div>
-                            <h3 className="text-xl font-bold text-slate-900">{mockBooths.find(b => b.id === selectedBoothId)?.name}</h3>
-                            <p className="text-sm text-slate-500 font-medium mt-1">{mockBooths.find(b => b.id === selectedBoothId)?.address}</p>
+                            <h3 className="text-xl font-bold text-slate-900">{booths.find(b => b.id === selectedBoothId)?.name}</h3>
+                            <p className="text-sm text-slate-500 font-medium mt-1">{booths.find(b => b.id === selectedBoothId)?.address}</p>
                           </div>
                           <div className="flex items-center space-x-3 text-sm font-bold text-indigo-600 uppercase tracking-widest">
                             <Navigation size={16} />
-                            <span>{mockBooths.find(b => b.id === selectedBoothId)?.distance} away</span>
+                            <span>{booths.find(b => b.id === selectedBoothId)?.distance} away</span>
                           </div>
                           <div className="pt-2">
                             <button className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center space-x-2">
@@ -175,11 +218,13 @@ export default function MapPage() {
                           <X size={24} />
                         </button>
                       </div>
-                      <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">Found {mockBooths.length} stations in your area</p>
+                      <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">
+                        {isSearchingNearby ? 'Searching for polling stations...' : `Found ${booths.length} stations in your area`}
+                      </p>
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                      {mockBooths.map((booth) => (
+                      {booths.map((booth) => (
                         <motion.div 
                           key={booth.id}
                           whileHover={{ scale: 1.02 }}

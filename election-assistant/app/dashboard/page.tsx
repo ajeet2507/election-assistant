@@ -16,7 +16,9 @@ import {
   TrendingUp,
   MessageSquare,
   Zap,
-  ChevronRight
+  ChevronRight,
+  BarChart3,
+  Clock
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { db } from '../lib/firebase';
@@ -28,6 +30,7 @@ import {
   onSnapshot,
   Timestamp 
 } from 'firebase/firestore';
+import Skeleton from '../components/common/Skeleton';
 
 interface Notification {
   id: string;
@@ -74,8 +77,6 @@ export default function DashboardPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-[500px] bg-mesh -z-10 pointer-events-none opacity-40"></div>
-        
         <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
         
         <div className="flex-1 flex flex-col lg:pl-72 h-screen overflow-y-auto scroll-smooth transition-all duration-300 relative z-10">
@@ -93,21 +94,18 @@ export default function DashboardPage() {
                     animate={{ opacity: 1, x: 0 }}
                     className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-400/20 text-indigo-400 text-xs font-bold uppercase tracking-widest mb-6"
                   >
-                    <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <circle cx="4" cy="4" r="3" className="fill-indigo-400 animate-pulse" />
-                    </svg>
-                    <Sparkles size={14} />
+                    <Sparkles size={14} className="animate-pulse" />
                     <span>AI-Powered Election Guide</span>
                   </motion.div>
-                  <h1 className="text-5xl font-extrabold tracking-tight mb-4">Hello, Ajeet 👋</h1>
+                  <h1 className="text-5xl font-extrabold tracking-tight mb-4">Welcome back, Ajeet 👋</h1>
                   <p className="text-xl text-slate-400 font-medium leading-relaxed mb-8">
-                    Welcome to your unified election command center. Your voter ID is verified and you are ready for November 5th.
+                    Your voter command center is ready. November 5th is 45 days away.
                   </p>
                   <div className="flex flex-wrap gap-4">
                     <Link href="/chat">
-                      <Button size="lg" className="!rounded-2xl group">
-                        <span>Ask AI Assistant</span>
-                        <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                      <Button size="lg" className="!rounded-2xl group flex items-center gap-2">
+                        Ask AI Assistant
+                        <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                       </Button>
                     </Link>
                     <Link href="/map">
@@ -119,117 +117,179 @@ export default function DashboardPage() {
                 </div>
               </header>
 
-              {/* Quick Stats */}
+              {/* Stats Grid */}
               <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <DashboardCard 
-                  title="Next Election"
-                  value="Nov 5, 2026"
-                  subtitle="General Election"
-                  icon={<Calendar />}
-                  trend={{ value: "45 Days", isPositive: false }}
+                  title="Election Countdown"
+                  value="45 Days"
+                  subtitle="Until Nov 5, 2026"
+                  icon={<Calendar className="text-indigo-600" />}
                 />
                 <DashboardCard 
-                  title="Status"
+                  title="Voter Status"
                   value="Verified"
-                  subtitle="Voter ID: #V-42901"
-                  icon={<CheckCircle2 />}
-                  trend={{ value: "Valid", isPositive: true }}
+                  subtitle="ID: #V-42901"
+                  icon={<CheckCircle2 className="text-green-600" />}
                 />
                 <DashboardCard 
-                  title="Polling Booth"
-                  value="PS 42"
-                  subtitle="Mumbai Central Wing B"
-                  icon={<MapPin />}
+                  title="Chat Memory"
+                  value="Active"
+                  subtitle="Context enabled"
+                  icon={<BarChart3 className="text-blue-600" />}
                 />
                 <DashboardCard 
                   title="Alerts"
                   value={unreadCount}
                   subtitle="Unread notifications"
-                  icon={<Zap />}
-                  trend={{ value: "New", isPositive: true }}
+                  icon={<Zap className="text-amber-600" />}
                 />
               </section>
 
-              {/* Hub Section */}
-              <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Hub Layout */}
+              <section className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 
-                {/* Activity Feed */}
-                <div className="lg:col-span-2 space-y-6">
-                  <div className="flex items-center justify-between px-2">
-                    <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center">
-                      <TrendingUp className="mr-3 text-indigo-600" />
-                      Live Activity
+                {/* Live Activity Feed */}
+                <div className="lg:col-span-2 flex flex-col space-y-5">
+                  <div className="flex items-center justify-between px-1">
+                    <h3 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center">
+                        <Clock className="text-indigo-600" size={16} />
+                      </span>
+                      Recent Activity
                     </h3>
-                    <Button variant="ghost" size="sm" className="font-bold uppercase tracking-widest text-indigo-600">View All</Button>
+                    <Button variant="ghost" size="sm" className="font-bold text-indigo-600 uppercase tracking-widest text-xs">View All</Button>
                   </div>
                   
-                  <div className="glass-card rounded-[2.5rem] overflow-hidden min-h-[300px]">
-                    <div className="divide-y divide-slate-100">
+                  <div className="glass-card rounded-3xl overflow-hidden border border-slate-100">
+                    <div className="divide-y divide-slate-50">
                       {isLoading ? (
                         [1, 2, 3].map((i) => (
-                          <div key={i} className="p-8 flex items-center justify-between animate-pulse">
-                            <div className="flex items-center space-x-6">
-                              <div className="w-3 h-3 rounded-full bg-slate-200" />
-                              <div className="space-y-3">
-                                <div className="h-4 w-48 bg-slate-200 rounded-full" />
-                                <div className="h-3 w-24 bg-slate-100 rounded-full" />
-                              </div>
+                          <div key={i} className="p-6 flex items-center space-x-4" aria-hidden="true">
+                            <Skeleton className="w-10 h-10 rounded-2xl flex-shrink-0" />
+                            <div className="space-y-2 flex-1">
+                              <Skeleton className="h-4 w-[55%]" />
+                              <Skeleton className="h-3 w-[25%]" />
                             </div>
-                            <div className="w-5 h-5 bg-slate-100 rounded-full" />
+                            <Skeleton className="w-5 h-5 rounded-full flex-shrink-0" />
                           </div>
                         ))
                       ) : recentUpdates.length > 0 ? (
                         recentUpdates.map((update) => (
                           <motion.div 
                             key={update.id}
-                            whileHover={{ x: 10 }}
-                            className="p-8 flex items-center justify-between cursor-pointer group"
+                            whileHover={{ x: 6, backgroundColor: 'rgba(248,250,252,0.8)' }}
+                            className="p-6 flex items-center gap-4 cursor-pointer group transition-all"
                           >
-                            <div className="flex items-center space-x-6">
-                              <div className={`w-3 h-3 rounded-full ${update.urgent ? 'bg-rose-500 shadow-lg shadow-rose-200' : 'bg-indigo-400 shadow-lg shadow-indigo-100'}`} />
-                              <div>
-                                <p className="text-lg font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">{update.title}</p>
-                                <p className="text-sm text-slate-400 font-semibold">{update.date}</p>
-                              </div>
+                            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                              update.urgent ? 'bg-rose-50' : 'bg-indigo-50'
+                            }`}>
+                              <div className={`w-2.5 h-2.5 rounded-full ${
+                                update.urgent ? 'bg-rose-500' : 'bg-indigo-500'
+                              }`} />
                             </div>
-                            <ChevronRight className="text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">{update.title}</p>
+                              <p className="text-sm text-slate-400 font-medium mt-0.5">{update.date}</p>
+                            </div>
+                            <ChevronRight className="text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all flex-shrink-0" size={18} />
                           </motion.div>
                         ))
                       ) : (
-                        <div className="p-20 text-center space-y-4">
-                          <div className="w-16 h-16 bg-slate-50 rounded-2xl mx-auto flex items-center justify-center text-slate-300">
-                            <Zap size={32} />
+                        <div className="py-16 text-center space-y-3">
+                          <div className="w-14 h-14 bg-slate-50 rounded-2xl mx-auto flex items-center justify-center">
+                            <Zap size={24} className="text-slate-300" />
                           </div>
-                          <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">No Recent Updates</p>
+                          <p className="text-slate-400 font-semibold text-sm">No recent activity</p>
+                          <p className="text-slate-300 text-xs">Check back once notifications are posted</p>
                         </div>
                       )}
                     </div>
                   </div>
                 </div>
 
-                {/* Chat Quick Access */}
-                <div className="space-y-6">
-                  <div className="px-2">
-                    <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">AI Assistant</h3>
+                {/* AI Hub Card */}
+                <div className="flex flex-col space-y-5">
+                  <div className="flex items-center justify-between px-1">
+                    <h3 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center">
+                        <Sparkles className="text-indigo-600" size={16} />
+                      </span>
+                      AI Hub
+                    </h3>
                   </div>
-                  <div className="glass-card rounded-[2.5rem] p-8 space-y-6 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white shadow-xl shadow-indigo-200">
-                    <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center">
-                      <MessageSquare size={28} />
+
+                  <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 shadow-xl shadow-indigo-200/60 relative">
+                    {/* Decorative orbs */}
+                    <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/4 blur-2xl pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 w-32 h-32 bg-violet-400/20 rounded-full translate-y-1/2 -translate-x-1/4 blur-xl pointer-events-none" />
+
+                    <div className="relative z-10 p-6 space-y-5">
+                      {/* Header */}
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-white/15 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/20">
+                          <MessageSquare size={22} className="text-white" />
+                        </div>
+                        <div>
+                          <h4 className="text-white font-bold text-base leading-tight">AI Assistant</h4>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span className="text-indigo-200 text-xs font-medium">Online & Ready</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Description */}
+                      <p className="text-indigo-100 text-sm leading-relaxed font-medium">
+                        Ask anything about elections, booths, deadlines, and voter rights. Powered by Gemini AI with memory.
+                      </p>
+
+                      {/* Quick Action Chips */}
+                      <div className="flex flex-wrap gap-2">
+                        {["Register to vote", "Find my booth", "Check deadline"].map((chip) => (
+                          <Link key={chip} href={`/chat`}>
+                            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-semibold cursor-pointer transition-colors">
+                              {chip}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+
+                      {/* Divider */}
+                      <div className="border-t border-white/15" />
+
+                      {/* CTA Button */}
+                      <Link href="/chat" className="block">
+                        <motion.div
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="w-full bg-white text-indigo-700 rounded-2xl py-3 px-4 font-bold text-sm text-center flex items-center justify-center gap-2 shadow-lg shadow-black/10 cursor-pointer"
+                        >
+                          <MessageSquare size={16} />
+                          Open Chat Assistant
+                          <ArrowRight size={15} className="ml-auto" />
+                        </motion.div>
+                      </Link>
+
+                      {/* Secondary links */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link href="/map">
+                          <div className="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-3 text-center transition-colors cursor-pointer">
+                            <MapPin size={16} className="text-white mx-auto mb-1" />
+                            <p className="text-white text-xs font-semibold">Find Booth</p>
+                          </div>
+                        </Link>
+                        <Link href="/timeline">
+                          <div className="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-3 text-center transition-colors cursor-pointer">
+                            <Calendar size={16} className="text-white mx-auto mb-1" />
+                            <p className="text-white text-xs font-semibold">Timeline</p>
+                          </div>
+                        </Link>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-xl font-bold">Ask anything</h4>
-                      <p className="text-indigo-100 mt-2 font-medium">Get instant answers about voting rules, locations, and deadlines.</p>
-                    </div>
-                    <Link href="/chat" className="block w-full">
-                      <Button className="w-full !bg-white !text-indigo-600 !rounded-2xl !py-4 font-bold">
-                        Start Chat
-                      </Button>
-                    </Link>
                   </div>
                 </div>
 
               </section>
-
             </div>
           </main>
         </div>

@@ -17,27 +17,7 @@ interface MapViewProps {
   center: { lat: number; lng: number };
 }
 
-declare global {
-  interface Window {
-    google: {
-      maps: {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Map: any;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Marker: any;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        InfoWindow: any;
-        Animation: { DROP: number };
-        SymbolPath: { CIRCLE: number };
-        places: {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Autocomplete: any;
-        };
-      };
-    };
-    initMap: () => void;
-  }
-}
+
 
 export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMarkerClick, center }) => {
   const mapRef = useRef<HTMLDivElement>(null);
@@ -51,7 +31,9 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
 
   useEffect(() => {
     const loadGoogleMaps = () => {
-      if (window.google && window.google.maps) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const win = window as any;
+      if (win.google && win.google.maps) {
         setIsLoaded(true);
         return;
       }
@@ -60,9 +42,9 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
 
       const script = document.createElement('script');
       script.id = 'google-maps-script';
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places&loading=async&callback=initMap`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places,marker&loading=async&callback=initMap`;
       
-      window.initMap = () => {
+      win.initMap = () => {
         setIsLoaded(true);
       };
       
@@ -76,9 +58,12 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
     if (!isLoaded || !mapRef.current) return;
 
     if (!googleMap.current) {
-      googleMap.current = new window.google.maps.Map(mapRef.current, {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const win = window as any;
+      googleMap.current = new win.google.maps.Map(mapRef.current, {
         center: center,
         zoom: 12,
+        mapId: 'DEMO_MAP_ID', // Required for AdvancedMarkerElement
         styles: [
           {
             "featureType": "administrative",
@@ -106,7 +91,7 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
         fullscreenControl: true,
       });
 
-      infoWindow.current = new window.google.maps.InfoWindow();
+      infoWindow.current = new win.google.maps.InfoWindow();
     }
   }, [isLoaded]);
 
@@ -120,38 +105,47 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
 
   // Update markers
   useEffect(() => {
-    if (!googleMap.current || !isLoaded) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const win = window as any;
+    if (!googleMap.current || !isLoaded || !win.google.maps.marker) return;
 
     // Clear existing markers
-    Object.values(markers.current).forEach(m => m.setMap(null));
+    Object.values(markers.current).forEach(m => m.map = null);
     markers.current = {};
 
     booths.forEach((booth) => {
-      const marker = new window.google.maps.Marker({
+      // Create custom DOM element for AdvancedMarkerElement
+      const pinElement = document.createElement('div');
+      pinElement.className = `w-8 h-8 rounded-full border-4 shadow-lg flex items-center justify-center transform transition-transform duration-300 ${
+        selectedBoothId === booth.id 
+          ? 'bg-blue-600 border-white scale-125 z-10' 
+          : 'bg-white border-blue-600 hover:scale-110'
+      }`;
+      
+      const innerDot = document.createElement('div');
+      innerDot.className = `w-2 h-2 rounded-full ${selectedBoothId === booth.id ? 'bg-white' : 'bg-blue-600'}`;
+      pinElement.appendChild(innerDot);
+
+      const marker = new win.google.maps.marker.AdvancedMarkerElement({
         position: { lat: booth.lat, lng: booth.lng },
         map: googleMap.current,
         title: booth.name,
-        animation: window.google.maps.Animation.DROP,
-        icon: {
-          path: window.google.maps.SymbolPath.CIRCLE,
-          fillColor: selectedBoothId === booth.id ? '#2563eb' : '#ffffff',
-          fillOpacity: 1,
-          strokeWeight: 2,
-          strokeColor: '#2563eb',
-          scale: 10,
-        },
+        content: pinElement,
       });
 
       marker.addListener('click', () => {
         onMarkerClick(booth.id);
         infoWindow.current.setContent(`
-          <div style="padding: 8px; font-family: sans-serif;">
+          <div style="padding: 8px; font-family: sans-serif; max-width: 200px;">
             <h3 style="margin: 0; font-size: 14px; font-weight: bold; color: #111827;">${booth.name}</h3>
             <p style="margin: 4px 0 0; font-size: 12px; color: #6b7280;">${booth.address}</p>
             <a href="https://www.google.com/maps/dir/?api=1&destination=${booth.lat},${booth.lng}" target="_blank" style="display: inline-block; margin-top: 8px; font-size: 11px; font-weight: bold; color: #2563eb; text-decoration: none;">GET DIRECTIONS →</a>
           </div>
         `);
-        infoWindow.current.open(googleMap.current, marker);
+        infoWindow.current.open({
+            anchor: marker,
+            map: googleMap.current
+        });
       });
 
       markers.current[booth.id] = marker;

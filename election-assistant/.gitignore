@@ -38,9 +38,13 @@ Thumbs.db
 *.sw?
 
 # Project Specific
-test-gemini.mjs
+test-*.mjs
 next-env.d.ts
 *.tsbuildinfo
+.firebase
+.swc
+projects.txt
+CLAUDE.md
 
 # Vercel
 .vercel

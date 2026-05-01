@@ -55,6 +55,16 @@ import { ProtectedRoute } from "@/app/components/ProtectedRoute";
 export default function TimelinePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const handleAddCalendar = () => {
+    const baseUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+    const text = encodeURIComponent('General Election Day 2026');
+    const dates = '20261105/20261106'; // All day event on Nov 5, 2026
+    const details = encodeURIComponent('Polls open from 7:00 AM to 6:00 PM. Remember to bring your Voter ID!');
+    
+    const url = `${baseUrl}&text=${text}&dates=${dates}&details=${details}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
@@ -149,7 +159,10 @@ export default function TimelinePage() {
                   <h2 className="text-3xl font-extrabold tracking-tight">Sync to your calendar</h2>
                   <p className="text-slate-400 font-medium max-w-md mx-auto">Never miss an election deadline. Get automated reminders for every milestone.</p>
                   <div className="pt-4 flex justify-center">
-                    <button className="bg-white text-slate-900 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all flex items-center space-x-2">
+                    <button 
+                      onClick={handleAddCalendar}
+                      className="bg-white text-slate-900 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all flex items-center space-x-2 shadow-lg hover:shadow-xl hover:-translate-y-1 active:scale-[0.98]"
+                    >
                       <span>Add to Google Calendar</span>
                       <ChevronRight size={20} />
                     </button>

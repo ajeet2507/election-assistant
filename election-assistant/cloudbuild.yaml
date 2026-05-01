@@ -1,0 +1,12 @@
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+    'build',
+    '--build-arg', 'GEMINI_API_KEY=${_GEMINI_KEY}',
+    '--build-arg', 'NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${_MAPS_KEY}',
+    '--build-arg', 'NEXT_PUBLIC_FIREBASE_VAPID_KEY=${_VAPID_KEY}',
+    '-t', 'gcr.io/${PROJECT_ID}/election-assistant',
+    '.'
+  ]
+images:
+- 'gcr.io/${PROJECT_ID}/election-assistant'

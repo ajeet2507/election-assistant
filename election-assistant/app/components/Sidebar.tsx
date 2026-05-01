@@ -75,13 +75,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               </div>
               <span className="text-xl font-bold text-slate-900 tracking-tight">VoteSmart</span>
             </div>
-            <button onClick={() => setIsOpen(false)} className="lg:hidden p-2 text-slate-400 hover:text-slate-600">
-              <X className="w-6 h-6" />
+            <button 
+              onClick={() => setIsOpen(false)} 
+              className="lg:hidden p-2 text-slate-400 hover:text-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none rounded-xl"
+              aria-label="Close sidebar menu"
+            >
+              <X className="w-6 h-6" aria-hidden="true" />
             </button>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-2">
+          <nav className="flex-1 space-y-2" aria-label="Main navigation">
             {menuItems.map((item) => {
               const isActive = pathname === item.path;
               return (
@@ -89,6 +93,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                   key={item.name} 
                   href={item.path}
                   onClick={() => setIsOpen(false)}
+                  className="block focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-2xl"
+                  aria-current={isActive ? 'page' : undefined}
                 >
                   <motion.div
                     whileHover={{ x: 5 }}
@@ -100,11 +106,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                     `}
                   >
                     <div className="flex items-center space-x-4">
-                      <item.icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-indigo-600'}`} />
+                      <item.icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-indigo-600'}`} aria-hidden="true" />
                       <span className="font-semibold">{item.name}</span>
                     </div>
                     {isActive && (
-                      <motion.div layoutId="active-indicator">
+                      <motion.div layoutId="active-indicator" aria-hidden="true">
                         <ChevronRight className="w-4 h-4" />
                       </motion.div>
                     )}
@@ -116,9 +122,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
             {/* Logout Button */}
             <button
               onClick={handleLogout}
-              className="w-full flex items-center space-x-4 p-4 mt-4 rounded-2xl text-rose-600 hover:bg-rose-50 transition-all duration-300 group"
+              className="w-full flex items-center space-x-4 p-4 mt-4 rounded-2xl text-rose-600 hover:bg-rose-50 transition-all duration-300 group focus:outline-none focus:ring-2 focus:ring-rose-500"
+              aria-label="Log out of application"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-5 h-5" aria-hidden="true" />
               <span className="font-semibold">Logout</span>
             </button>
           </nav>
