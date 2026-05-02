@@ -11,6 +11,8 @@ import { useFirestoreChat, Message } from "@/app/hooks/useFirestoreChat";
 import Skeleton from "@/app/components/common/Skeleton";
 import Toast from "@/app/components/common/Toast";
 import ChatSuggestions from "@/app/components/ChatSuggestions";
+import { auth } from "@/app/lib/firebase";
+import { useLanguage } from "@/app/context/LanguageContext";
 
 export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -18,7 +20,8 @@ export default function ChatPage() {
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   
-  const { messages, loading, error, sendMessage } = useFirestoreChat();
+  const { language } = useLanguage();
+  const { messages, loading, error, sendMessage } = useFirestoreChat('default', language);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -32,7 +35,10 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (error) {
-      setToast({ message: error, type: 'error' });
+      const timer = setTimeout(() => {
+        setToast({ message: error, type: 'error' });
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [error]);
 
@@ -46,7 +52,10 @@ export default function ChatPage() {
     try {
       await sendMessage(finalInput);
     } catch (err) {
-      // Error handled by hook, toast will show
+      setToast({ 
+        message: err instanceof Error ? err.message : "Failed to send message", 
+        type: 'error' 
+      });
     } finally {
         inputRef.current?.focus();
     }
@@ -67,18 +76,26 @@ export default function ChatPage() {
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
           try {
-             // Advanced Geocoding to get readable address
-             const response = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}`);
-             const data = await response.json();
-             const address = data.results[0]?.formatted_address || `${lat}, ${lng}`;
-             
-             const locationMessage = `My current location is: ${address}. Can you tell me where the nearest polling station is?`;
-             await sendMessage(locationMessage);
+            const token = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+            // Use server-side proxy — key never exposed to client
+            const response = await fetch("/api/geocode", {
+              method: "POST",
+              headers: { 
+                "Content-Type": "application/json",
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+              },
+              body: JSON.stringify({ lat, lng }),
+            });
+            const data = await response.json();
+            const address = data.address || `${lat}, ${lng}`;
+
+            const locationMessage = `My current location is: ${address}. Can you tell me where the nearest polling station is?`;
+            await sendMessage(locationMessage);
           } catch (e) {
-             console.error("Geocoding failed", e);
-             setToast({ message: "Failed to determine address.", type: 'error' });
+            console.error("Geocoding failed", e);
+            setToast({ message: "Failed to determine address.", type: 'error' });
           } finally {
-             setIsLocating(false);
+            setIsLocating(false);
           }
         },
         () => {
@@ -100,9 +117,15 @@ export default function ChatPage() {
           <Navbar onMenuClick={() => setSidebarOpen(true)} />
           
           <main className="flex-1 flex flex-col max-w-5xl mx-auto w-full p-4 lg:p-8 overflow-hidden relative">
+            <h1 className="sr-only">AI Election Assistant Chat</h1>
             
             {/* Chat Messages */}
-            <div className="flex-1 overflow-y-auto pr-2 space-y-8 pb-10 scrollbar-hide">
+            <div 
+              className="flex-1 overflow-y-auto pr-2 space-y-8 pb-10 scrollbar-hide"
+              aria-live="polite"
+              aria-relevant="additions"
+              role="log"
+            >
               <AnimatePresence initial={false}>
                 {messages.map((msg) => (
                   <motion.div
@@ -116,6 +139,7 @@ export default function ChatPage() {
                         msg.role === 'user' ? 'bg-indigo-600 text-white ml-3' : 'bg-white text-indigo-600 mr-3'
                       }`}>
                         {msg.role === 'user' ? <User size={20} /> : <Bot size={20} />}
+                        <span className="sr-only">{msg.role === 'user' ? 'You' : 'AI Assistant'}</span>
                       </div>
                       
                       <div className={`relative px-6 py-4 rounded-[2rem] shadow-sm text-sm lg:text-base leading-relaxed ${
@@ -136,7 +160,7 @@ export default function ChatPage() {
               </AnimatePresence>
               
               {loading && (
-                <div className="flex justify-start">
+                <div className="flex justify-start" aria-label="AI is thinking...">
                   <div className="flex flex-col space-y-2 max-w-[70%]">
                     <Skeleton className="h-6 w-48" />
                     <Skeleton className="h-6 w-64" />
@@ -222,7 +246,7 @@ export default function ChatPage() {
                 </motion.button>
               </form>
               
-              <p className="text-center text-[10px] text-slate-400 mt-4 font-bold uppercase tracking-widest">
+              <p className="text-center text-[10px] text-slate-500 mt-4 font-bold uppercase tracking-widest">
                 AI-Powered Election Intelligence • November 2026
               </p>
             </div>

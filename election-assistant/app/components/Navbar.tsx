@@ -8,6 +8,8 @@ import { signOut } from 'firebase/auth';
 import { auth } from '@/app/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { useDebounce } from '@/app/hooks/useDebounce';
+import { useLanguage } from '@/app/context/LanguageContext';
+import { Globe, Check } from 'lucide-react';
 
 interface NavbarProps {
   onMenuClick: () => void;
@@ -15,14 +17,21 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isLangOpen, setIsLangOpen] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 500);
   const router = useRouter();
+  const { language, setLanguage } = useLanguage();
+
+  const handleMenuClick = () => {
+    setIsMobileMenuOpen(prev => !prev);
+    onMenuClick();
+  };
 
   useEffect(() => {
     if (debouncedSearch) {
         // Here you would integrate with your global search context or API
-        console.log("Searching for:", debouncedSearch);
     }
   }, [debouncedSearch]);
 
@@ -39,9 +48,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
     <nav className="sticky top-0 z-40 glass-nav h-20 px-6 flex items-center justify-between">
       <div className="flex items-center flex-1">
         <button 
-          onClick={onMenuClick} 
-          aria-label="Open sidebar menu"
-          aria-expanded="false"
+          onClick={handleMenuClick} 
+          aria-label={isMobileMenuOpen ? "Close sidebar menu" : "Open sidebar menu"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="sidebar-nav"
           className="lg:hidden p-2 -ml-2 mr-4 text-slate-600 rounded-xl hover:bg-slate-100 transition-colors focus:ring-2 focus:ring-indigo-500 focus:outline-none"
         >
           <Menu className="w-6 h-6" aria-hidden="true" />
@@ -53,10 +63,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
           </div>
           <input
             type="text"
+            id="navbar-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="block w-full pl-11 pr-4 py-2.5 border-none rounded-2xl bg-slate-100/50 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white text-sm transition-all duration-300 shadow-inner"
             placeholder="Search election updates..."
+            aria-label="Search election updates"
           />
         </div>
       </div>
@@ -73,6 +85,50 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
             <Bell className="h-5 w-5" aria-hidden="true" />
           </motion.button>
         </Link>
+
+        {/* Language Switcher */}
+        <div className="relative">
+          <motion.button 
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setIsLangOpen(!isLangOpen)}
+            aria-expanded={isLangOpen}
+            aria-haspopup="true"
+            aria-label="Change language"
+            className="p-3 text-slate-500 hover:text-indigo-600 bg-slate-100/80 rounded-2xl transition-all focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          >
+            <Globe className="h-5 w-5" aria-hidden="true" />
+          </motion.button>
+
+          <AnimatePresence>
+            {isLangOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute right-0 mt-3 w-40 glass-card rounded-3xl p-2 z-50 overflow-hidden shadow-xl shadow-slate-200/50"
+                role="menu"
+              >
+                {(['English', 'Spanish', 'Hindi'] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    onClick={() => {
+                      setLanguage(lang);
+                      setIsLangOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between p-3 rounded-2xl text-sm font-medium transition-colors focus:outline-none ${
+                      language === lang ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                    role="menuitem"
+                  >
+                    <span>{lang}</span>
+                    {language === lang && <Check className="w-4 h-4" />}
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         <div className="relative">
           <motion.button 

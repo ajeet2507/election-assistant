@@ -8,6 +8,7 @@ import { LocationSearch } from '../components/LocationSearch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, Navigation, List, ChevronRight, X } from 'lucide-react';
 import { ProtectedRoute } from "@/app/components/ProtectedRoute";
+import { useApi } from '../hooks/useApi';
 
 interface Booth {
   id: string;
@@ -18,32 +19,7 @@ interface Booth {
   lng: number;
 }
 
-const mockBooths: Booth[] = [
-  { 
-    id: '1', 
-    name: 'Central High School - PS 42', 
-    address: '123 Election Ave, Downtown, Mumbai 400001', 
-    distance: '0.8 km',
-    lat: 19.0760, 
-    lng: 72.8777 
-  },
-  { 
-    id: '2', 
-    name: 'Community Center Hall B', 
-    address: '456 Democracy St, West District, Mumbai 400050', 
-    distance: '1.5 km',
-    lat: 19.0850, 
-    lng: 72.8850 
-  },
-  { 
-    id: '3', 
-    name: 'St. Mary\'s Primary Wing', 
-    address: '789 Voter Lane, East Sector, Mumbai 400072', 
-    distance: '2.3 km',
-    lat: 19.0600, 
-    lng: 72.8600 
-  },
-];
+
 
 export default function MapPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -53,47 +29,36 @@ export default function MapPage() {
   const [showDrawer, setShowDrawer] = useState(true);
   const [booths, setBooths] = useState<Booth[]>([]);
   const [isSearchingNearby, setIsSearchingNearby] = useState(false);
+  const { request: fetchNearby } = useApi<Booth[]>('/api/places', 'POST');
 
-  // Fetch nearby places dynamically
+  // Fetch nearby places dynamically with debouncing
   React.useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const win = window as any;
-    if (!win.google || !win.google.maps || !win.google.maps.places) return;
-    
-    setIsSearchingNearby(true);
-    
-    const maps = win.google.maps;
-    
-    // Create a dummy div for PlacesService (required by API)
-    const dummyElement = document.createElement('div');
-    const service = new maps.places.PlacesService(dummyElement);
-    
-    const request = {
-      location: new maps.LatLng(mapCenter.lat, mapCenter.lng),
-      radius: 3000, // 3km radius
-      type: 'school' // Schools are commonly used as polling stations
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    service.nearbySearch(request, (results: any[], status: any) => {
-      setIsSearchingNearby(false);
-      if (status === maps.places.PlacesServiceStatus.OK && results) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const newBooths: Booth[] = results.slice(0, 10).map((place: any) => ({
-          id: place.place_id || Math.random().toString(),
-          name: place.name || 'Polling Station',
-          address: place.vicinity || 'Address not available',
-          distance: 'Nearby', // In a real app, you'd calculate exact distance with Geometry API
-          lat: place.geometry?.location?.lat() || mapCenter.lat,
-          lng: place.geometry?.location?.lng() || mapCenter.lng
-        }));
-        setBooths(newBooths);
-        if (newBooths.length > 0) setSelectedBoothId(newBooths[0].id);
-      } else {
+    // Debounce the search to avoid excessive API calls while dragging the map
+    const debounceTimer = setTimeout(async () => {
+      setIsSearchingNearby(true);
+      try {
+        const results = await fetchNearby({
+          location: { lat: mapCenter.lat, lng: mapCenter.lng },
+          radius: 3000,
+          type: 'school'
+        });
+        
+        if (results) {
+          setBooths(results);
+          if (results.length > 0) setSelectedBoothId(results[0].id);
+        } else {
+          setBooths([]);
+        }
+      } catch (err) {
+        console.error("Failed to fetch nearby booths:", err);
         setBooths([]);
+      } finally {
+        setIsSearchingNearby(false);
       }
-    });
-  }, [mapCenter]);
+    }, 800); // 800ms debounce
+
+    return () => clearTimeout(debounceTimer);
+  }, [mapCenter, fetchNearby]);
 
   const handleGetLocation = () => {
     setIsLocating(true);
@@ -123,7 +88,8 @@ export default function MapPage() {
         <div className="flex-1 flex flex-col lg:pl-72 h-full relative z-10 transition-all duration-300">
           <Navbar onMenuClick={() => setSidebarOpen(true)} />
           
-          <div className="flex-1 relative">
+          <main className="flex-1 relative">
+            <h1 className="sr-only">Interactive Map of Polling Booths</h1>
             {/* Map View */}
             <div className="absolute inset-0 z-0">
               <MapView 
@@ -218,7 +184,7 @@ export default function MapPage() {
                           <X size={24} />
                         </button>
                       </div>
-                      <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">
+                      <p className="text-sm text-slate-500 font-bold uppercase tracking-widest">
                         {isSearchingNearby ? 'Searching for polling stations...' : `Found ${booths.length} stations in your area`}
                       </p>
                     </div>
@@ -239,12 +205,12 @@ export default function MapPage() {
                             <div className={`p-2 rounded-xl ${selectedBoothId === booth.id ? 'bg-white/20' : 'bg-slate-50'}`}>
                               <MapPin size={20} className={selectedBoothId === booth.id ? 'text-white' : 'text-indigo-600'} />
                             </div>
-                            <span className={`text-[10px] font-bold uppercase tracking-widest ${selectedBoothId === booth.id ? 'text-white/80' : 'text-slate-400'}`}>
+                            <span className={`text-[10px] font-bold uppercase tracking-widest ${selectedBoothId === booth.id ? 'text-white/80' : 'text-slate-500'}`}>
                               {booth.distance}
                             </span>
                           </div>
                           <h4 className="font-bold text-lg mb-1">{booth.name}</h4>
-                          <p className={`text-sm font-medium ${selectedBoothId === booth.id ? 'text-white/70' : 'text-slate-400'}`}>{booth.address}</p>
+                          <p className={`text-sm font-medium ${selectedBoothId === booth.id ? 'text-white/70' : 'text-slate-500'}`}>{booth.address}</p>
                         </motion.div>
                       ))}
                     </div>
@@ -263,7 +229,7 @@ export default function MapPage() {
               </button>
             )}
 
-          </div>
+          </main>
         </div>
       </div>
     </ProtectedRoute>

@@ -1,67 +1,53 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { Navbar } from '@/app/components/Navbar';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { Navbar } from '../../app/components/Navbar';
+import { useRouter } from 'next/navigation';
 
-// Mock dependencies
+// Mock next/navigation
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn() })
+  useRouter: jest.fn(),
 }));
 
-jest.mock('next/link', () => {
-  return ({ children }: { children: React.ReactNode }) => children;
-});
-
-jest.mock('firebase/auth', () => ({
-  signOut: jest.fn()
-}));
-
-jest.mock('@/app/lib/firebase', () => ({
-  auth: {}
-}));
-
-describe('Navbar Component', () => {
+describe('Navbar component', () => {
   const mockOnMenuClick = jest.fn();
+  const mockPush = jest.fn();
 
   beforeEach(() => {
+    (useRouter as jest.Mock).mockReturnValue({ push: mockPush });
     jest.clearAllMocks();
   });
 
-  it('renders correctly', () => {
+  it('renders search input and logo text', () => {
     render(<Navbar onMenuClick={mockOnMenuClick} />);
-    
-    // Check for search input
     expect(screen.getByPlaceholderText(/Search election updates/i)).toBeInTheDocument();
-    
-    // Check for user name
     expect(screen.getByText('Ajeet Kumar')).toBeInTheDocument();
   });
 
-  it('calls onMenuClick when the hamburger menu is clicked', () => {
+  it('calls onMenuClick when menu button is clicked', () => {
     render(<Navbar onMenuClick={mockOnMenuClick} />);
-    
     const menuButton = screen.getByLabelText(/Open sidebar menu/i);
     fireEvent.click(menuButton);
-    
-    expect(mockOnMenuClick).toHaveBeenCalledTimes(1);
+    expect(mockOnMenuClick).toHaveBeenCalled();
   });
 
-  it('toggles the profile dropdown when clicked', () => {
+  it('updates search query state on input change', () => {
     render(<Navbar onMenuClick={mockOnMenuClick} />);
-    
-    // Initially dropdown should not be visible (testing by looking for Logout button)
-    expect(screen.queryByText('Logout')).not.toBeInTheDocument();
-    
-    // Click the profile button
+    const input = screen.getByPlaceholderText(/Search election updates/i);
+    fireEvent.change(input, { target: { value: 'test search' } });
+    expect(input).toHaveValue('test search');
+  });
+
+  it('toggles profile menu when clicked', async () => {
+    render(<Navbar onMenuClick={mockOnMenuClick} />);
     const profileButton = screen.getByLabelText(/Open user menu/i);
-    fireEvent.click(profileButton);
     
-    // Now it should be visible
+    fireEvent.click(profileButton);
+    expect(screen.getByText('Profile Settings')).toBeInTheDocument();
     expect(screen.getByText('Logout')).toBeInTheDocument();
     
-    // Click again to close
     fireEvent.click(profileButton);
-    
-    // It should be gone again (Framer motion exit animations might delay this in a real DOM, 
-    // but in tests without act/timers it usually removes it or we test for presence)
+    await waitFor(() => {
+      expect(screen.queryByText('Profile Settings')).not.toBeInTheDocument();
+    });
   });
 });

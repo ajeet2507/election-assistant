@@ -62,7 +62,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       </AnimatePresence>
 
       {/* Sidebar Panel */}
-      <aside className={`
+      <aside
+        id="sidebar-nav"
+        className={`
         fixed inset-y-0 left-0 w-72 bg-white border-r border-slate-100 z-50 transform transition-transform duration-500 ease-[cubic-bezier(0.33,1,0.68,1)]
         ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0
       `}>

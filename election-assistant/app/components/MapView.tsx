@@ -1,6 +1,5 @@
-"use client";
-
 import React, { useEffect, useRef, useState } from 'react';
+import { setOptions, importLibrary } from '@googlemaps/js-api-loader';
 
 interface Booth {
   id: string;
@@ -17,49 +16,38 @@ interface MapViewProps {
   center: { lat: number; lng: number };
 }
 
-
-
 export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMarkerClick, center }) => {
   const mapRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const googleMap = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const markers = useRef<{ [key: string]: any }>({});
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const infoWindow = useRef<any>(null);
+  const googleMap = useRef<google.maps.Map | null>(null);
+  const markers = useRef<{ [key: string]: google.maps.marker.AdvancedMarkerElement }>({});
+  const infoWindow = useRef<google.maps.InfoWindow | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const loadGoogleMaps = () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const win = window as any;
-      if (win.google && win.google.maps) {
+    setOptions({
+      key: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''
+    });
+
+    const initMapResources = async () => {
+      try {
+        await Promise.all([
+          importLibrary('maps'),
+          importLibrary('marker')
+        ]);
         setIsLoaded(true);
-        return;
+      } catch (e) {
+        console.error("Failed to load map libraries", e);
       }
-
-      if (document.getElementById('google-maps-script')) return;
-
-      const script = document.createElement('script');
-      script.id = 'google-maps-script';
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places,marker&loading=async&callback=initMap`;
-      
-      win.initMap = () => {
-        setIsLoaded(true);
-      };
-      
-      document.head.appendChild(script);
     };
 
-    loadGoogleMaps();
+    initMapResources();
   }, []);
 
   useEffect(() => {
     if (!isLoaded || !mapRef.current) return;
 
     if (!googleMap.current) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const win = window as any;
+      const win = window as unknown as { google: typeof google };
       googleMap.current = new win.google.maps.Map(mapRef.current, {
         center: center,
         zoom: 12,
@@ -105,8 +93,7 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
 
   // Update markers
   useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const win = window as any;
+    const win = window as unknown as { google: typeof google };
     if (!googleMap.current || !isLoaded || !win.google.maps.marker) return;
 
     // Clear existing markers
@@ -135,17 +122,19 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
 
       marker.addListener('click', () => {
         onMarkerClick(booth.id);
-        infoWindow.current.setContent(`
-          <div style="padding: 8px; font-family: sans-serif; max-width: 200px;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: bold; color: #111827;">${booth.name}</h3>
-            <p style="margin: 4px 0 0; font-size: 12px; color: #6b7280;">${booth.address}</p>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${booth.lat},${booth.lng}" target="_blank" style="display: inline-block; margin-top: 8px; font-size: 11px; font-weight: bold; color: #2563eb; text-decoration: none;">GET DIRECTIONS →</a>
-          </div>
-        `);
-        infoWindow.current.open({
-            anchor: marker,
-            map: googleMap.current
-        });
+        if (infoWindow.current) {
+          infoWindow.current.setContent(`
+            <div style="padding: 8px; font-family: sans-serif; max-width: 200px;">
+              <h3 style="margin: 0; font-size: 14px; font-weight: bold; color: #111827;">${booth.name}</h3>
+              <p style="margin: 4px 0 0; font-size: 12px; color: #6b7280;">${booth.address}</p>
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${booth.lat},${booth.lng}" target="_blank" style="display: inline-block; margin-top: 8px; font-size: 11px; font-weight: bold; color: #2563eb; text-decoration: none;">GET DIRECTIONS →</a>
+            </div>
+          `);
+          infoWindow.current.open({
+              anchor: marker,
+              map: googleMap.current
+          });
+        }
       });
 
       markers.current[booth.id] = marker;
@@ -153,16 +142,20 @@ export const MapView: React.FC<MapViewProps> = ({ booths, selectedBoothId, onMar
   }, [booths, isLoaded, selectedBoothId]);
 
   return (
-    <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 animate-fade-in bg-gray-100">
+    <div 
+      className="relative w-full h-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 animate-fade-in bg-gray-100"
+      role="region"
+      aria-label="Interactive map of polling booths"
+    >
       {!isLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-50 z-10">
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-50 z-10" aria-live="polite">
           <div className="flex flex-col items-center">
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" aria-hidden="true"></div>
             <p className="text-sm font-bold text-gray-500 uppercase tracking-widest">Loading Google Maps...</p>
           </div>
         </div>
       )}
-      <div ref={mapRef} className="w-full h-full" />
+      <div ref={mapRef} className="w-full h-full" aria-hidden="false" />
     </div>
   );
 };

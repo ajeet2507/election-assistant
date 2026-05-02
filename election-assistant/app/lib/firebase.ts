@@ -13,22 +13,34 @@ import { getMessaging, Messaging } from "firebase/messaging";
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize App Check
+// Initialize App Check — only when env key is present
 if (typeof window !== "undefined") {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if (process.env.NODE_ENV === 'development') {
-    (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    // Enable debug token for local development only
+    (window as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   }
-  
-  try {
-    initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(
-        process.env.NEXT_PUBLIC_RECAPTCHA_V3_SITE_KEY || "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
-      ),
-      isTokenAutoRefreshEnabled: true
-    });
-  } catch (e) {
-    console.warn("App Check initialization failed", e);
+
+  const recaptchaKey = process.env.NEXT_PUBLIC_RECAPTCHA_V3_SITE_KEY;
+
+  if (!recaptchaKey) {
+    // In production, missing key is a critical misconfiguration
+    if (process.env.NODE_ENV === 'production') {
+      console.error(
+        '[Firebase App Check] NEXT_PUBLIC_RECAPTCHA_V3_SITE_KEY is not set. '
+        + 'App Check will NOT be initialized. Set this env var before deploying.'
+      );
+    } else {
+      console.warn('[Firebase App Check] reCAPTCHA key missing — App Check skipped in dev mode.');
+    }
+  } else {
+    try {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider(recaptchaKey),
+        isTokenAutoRefreshEnabled: true
+      });
+    } catch (e) {
+      console.warn("App Check initialization failed", e);
+    }
   }
 }
 

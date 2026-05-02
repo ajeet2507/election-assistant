@@ -4,7 +4,7 @@ type CacheItem<T> = {
 };
 
 class TTLBucketedCache {
-  private cache = new Map<string, CacheItem<any>>();
+  private cache = new Map<string, CacheItem<unknown>>();
 
   set<T>(key: string, data: T, ttlSeconds: number = 300): void {
     this.cache.set(key, {
@@ -22,7 +22,7 @@ class TTLBucketedCache {
       return null;
     }
 
-    return item.data;
+    return item.data as T;
   }
 
   clear(): void {

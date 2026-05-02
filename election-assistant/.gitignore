@@ -47,5 +47,16 @@ projects.txt
 CLAUDE.md
 AGENTS.md
 
+# Playwright
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# Agent Data
+.gemini/
+
 # Vercel
 .vercel
+
+

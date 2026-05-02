@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { chatInputSchema } from "@/app/lib/validation";
 import { sanitizeContent } from "@/app/lib/sanitization";
 import { verifyAuth } from "@/app/lib/serverAuth";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export async function POST(req: Request) {
     try {
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
             }, { status: 400 });
         }
 
-        const { message, history } = result.data;
+        const { message, history, language = "English" } = result.data;
 
         // 3. Sanitize Input
         const sanitizedMessage = sanitizeContent(message);
@@ -39,43 +40,50 @@ export async function POST(req: Request) {
             }, { status: 500 });
         }
 
-        const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        const systemPrompt = "You are a professional Election Assistant AI. Your goal is to help users understand the election process, voting procedures, and timelines. Be neutral, accurate, and helpful. Break down complex topics into simple steps. Always maintain a non-partisan tone.";
+        const genAI = new GoogleGenerativeAI(apiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
-        const contents = [
-            { role: "user", parts: [{ text: systemPrompt }] },
-            { role: "model", parts: [{ text: "Understood. I am acting as your professional Election Assistant." }] },
-            ...(history || []).map((h: any) => ({
-                role: h.role === "model" ? "model" : "user",
-                parts: h.parts
-            })),
-            { role: "user", parts: [{ text: sanitizedMessage }] }
-        ];
+        const systemPrompt = `You are a professional Election Assistant AI. Your goal is to help users understand the election process, voting procedures, and timelines. Be neutral, accurate, and helpful. Break down complex topics into simple steps. Always maintain a non-partisan tone. Please respond in ${language}.`;
 
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents }),
+        const chat = model.startChat({
+            history: [
+                { role: "user", parts: [{ text: systemPrompt }] },
+                { role: "model", parts: [{ text: `Understood. I am acting as your professional Election Assistant. I will respond in ${language}.` }] },
+                ...(history || []).map((h: { role: string; parts: { text: string }[] }) => ({
+                    role: h.role === "model" ? "model" : "user",
+                    parts: h.parts
+                })),
+            ],
         });
 
-        if (!res.ok) {
-            const errorData = await res.json().catch(() => ({}));
-            console.error("Gemini API Error:", errorData);
-            return NextResponse.json({ 
-                success: false, 
-                error: "AI service is temporarily unavailable" 
-            }, { status: 503 });
-        }
+        const resultStream = await chat.sendMessageStream(sanitizedMessage);
 
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't generate a response.";
-        
-        return NextResponse.json({ 
-            success: true, 
-            data: { text: sanitizeContent(text) } 
+        const stream = new ReadableStream({
+            async start(controller) {
+                try {
+                    for await (const chunk of resultStream.stream) {
+                        const chunkText = chunk.text();
+                        if (chunkText) {
+                            controller.enqueue(new TextEncoder().encode(chunkText));
+                        }
+                    }
+                    controller.close();
+                } catch (error) {
+                    console.error("Streaming Error:", error);
+                    controller.error(error);
+                }
+            }
         });
 
-    } catch (error: any) {
+        return new Response(stream, {
+            headers: {
+                "Content-Type": "text/event-stream",
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+            },
+        });
+
+    } catch (error) {
         console.error("Chat API Error:", error);
         return NextResponse.json({ 
             success: false, 

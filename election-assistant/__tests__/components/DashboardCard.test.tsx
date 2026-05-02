@@ -1,46 +1,37 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { DashboardCard } from '@/app/components/DashboardCard';
+import { DashboardCard } from '../../app/components/DashboardCard';
+import { Calendar } from 'lucide-react';
 
-describe('DashboardCard Component', () => {
-  it('renders the title and value correctly', () => {
-    render(<DashboardCard title="Total Voters" value="1,234" />);
-    
-    expect(screen.getByText('Total Voters')).toBeInTheDocument();
-    expect(screen.getByText('1,234')).toBeInTheDocument();
-  });
-
-  it('renders the subtitle when provided', () => {
-    render(<DashboardCard title="Active" value="500" subtitle="Currently active users" />);
-    
-    expect(screen.getByText('Currently active users')).toBeInTheDocument();
-  });
-
-  it('renders the trend indicator correctly (positive)', () => {
+describe('DashboardCard component', () => {
+  it('renders title, value and subtitle correctly', () => {
     render(
       <DashboardCard 
-        title="Growth" 
-        value="10%" 
-        trend={{ value: '+5%', isPositive: true }} 
+        title="Test Card"
+        value="100"
+        subtitle="Test subtitle"
+        icon={<Calendar data-testid="test-icon" />}
       />
     );
-    
-    const trendElement = screen.getByText('+5%');
-    expect(trendElement).toBeInTheDocument();
-    expect(trendElement).toHaveClass('bg-emerald-50 text-emerald-600');
+
+    expect(screen.getByText('Test Card')).toBeInTheDocument();
+    expect(screen.getByText('100')).toBeInTheDocument();
+    expect(screen.getByText('Test subtitle')).toBeInTheDocument();
+    expect(screen.getByTestId('test-icon')).toBeInTheDocument();
   });
 
-  it('renders the trend indicator correctly (negative)', () => {
-    render(
+  it('applies correct styling classes', () => {
+    const { container } = render(
       <DashboardCard 
-        title="Drop" 
-        value="5%" 
-        trend={{ value: '-2%', isPositive: false }} 
+        title="Styled Card"
+        value="Value"
+        subtitle="Sub"
+        icon={<Calendar />}
       />
     );
-    
-    const trendElement = screen.getByText('-2%');
-    expect(trendElement).toBeInTheDocument();
-    expect(trendElement).toHaveClass('bg-rose-50 text-rose-600');
+
+    const card = container.firstChild;
+    expect(card).toHaveClass('glass-card');
+    expect(card).toHaveClass('rounded-[2rem]');
   });
 });

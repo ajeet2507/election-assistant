@@ -1,6 +1,6 @@
-"use client";
-
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { setOptions, importLibrary } from '@googlemaps/js-api-loader';
+import { auth } from '@/app/lib/firebase';
 
 interface LocationSearchProps {
   onSearch: (query: string, location?: { lat: number, lng: number }) => void;
@@ -8,91 +8,80 @@ interface LocationSearchProps {
   isLoading?: boolean;
 }
 
-
-
 export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetLocation, isLoading }) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const autocompleteRef = useRef<any>(null);
-
-  // Add state for session token
-  const sessionTokenRef = useRef<any>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const initAutocomplete = () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const win = window as any;
-      if (!win.google || !win.google.maps || !win.google.maps.places || !inputRef.current) return;
+    setOptions({
+      key: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''
+    });
 
-      // 1. Initialize Session Token for billing optimization
-      if (!sessionTokenRef.current) {
-        sessionTokenRef.current = new win.google.maps.places.AutocompleteSessionToken();
-      }
+    importLibrary('places').then(function(placesLibrary) {
+      setIsLoaded(true);
+      if (!inputRef.current) return;
 
-      autocompleteRef.current = new win.google.maps.places.Autocomplete(inputRef.current, {
+      const places = placesLibrary as google.maps.PlacesLibrary;
+
+      autocompleteRef.current = new places.Autocomplete(inputRef.current, {
         fields: ['formatted_address', 'geometry', 'name'],
-        types: ['geocode', 'establishment'],
-        sessionToken: sessionTokenRef.current // Apply session token
+        types: ['geocode', 'establishment']
       });
 
-      autocompleteRef.current.addListener('place_changed', () => {
-        if (autocompleteRef.current) {
-          const place = autocompleteRef.current.getPlace();
-          
-          // Reset session token after a successful selection
-          sessionTokenRef.current = new win.google.maps.places.AutocompleteSessionToken();
+      if (autocompleteRef.current) {
+        autocompleteRef.current.addListener('place_changed', () => {
+          if (autocompleteRef.current) {
+            const place = autocompleteRef.current.getPlace();
 
-          if (place.geometry && place.geometry.location) {
-            const lat = place.geometry.location.lat();
-            const lng = place.geometry.location.lng();
-            onSearch(place.formatted_address || place.name || "", { lat, lng });
+            if (place.geometry && place.geometry.location) {
+              const lat = place.geometry.location.lat();
+              const lng = place.geometry.location.lng();
+              onSearch(place.formatted_address || place.name || "", { lat, lng });
+            }
           }
-        }
-      });
-    };
-
-    // Check if google maps is loaded every second until it's ready
-    const interval = setInterval(() => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const win = window as any;
-      if (win.google && win.google.maps && win.google.maps.places) {
-        initAutocomplete();
-        clearInterval(interval);
+        });
       }
-    }, 1000);
-
-    return () => clearInterval(interval);
+    }).catch((e: Error) => console.error("Maps load error", e));
   }, [onSearch]);
 
-  const handleGetLocationWithGeocoding = () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const win = window as any;
-    if (!win.google || !win.google.maps) {
-       onGetLocation(); // fallback
-       return;
-    }
+  const handleGetLocationWithGeocoding = async () => {
+    if (!isLoaded) return;
     
     // Call the parent's loading state trigger
     onGetLocation();
     
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
-        (position) => {
+        async (position) => {
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
           
-          // Use Geocoder API to get the formatted address
-          const geocoder = new win.google.maps.Geocoder();
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          geocoder.geocode({ location: { lat, lng } }, (results: any[], status: any) => {
-            if (status === "OK" && results && results[0]) {
-              const address = results[0].formatted_address;
+          try {
+            const token = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+            // Use server-side proxy — key never exposed to client
+            const res = await fetch("/api/geocode", {
+              method: "POST",
+              headers: { 
+                "Content-Type": "application/json",
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+              },
+              body: JSON.stringify({ lat, lng }),
+            });
+
+            if (res.ok) {
+              const data = await res.json();
+              const address = data.address || `${lat}, ${lng}`;
               if (inputRef.current) inputRef.current.value = address;
               onSearch(address, { lat, lng });
             } else {
+              // Graceful fallback: use raw coordinates
               onSearch(`${lat}, ${lng}`, { lat, lng });
             }
-          });
+          } catch (e) {
+            console.error("Geocoding error", e);
+            onSearch(`${lat}, ${lng}`, { lat, lng });
+          }
         },
         (error) => {
           console.error("Error getting location", error);
@@ -113,6 +102,7 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetL
           ref={inputRef}
           type="text" 
           placeholder="Enter your address or area" 
+          aria-label="Search for polling booths by address or area"
           className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 pl-12 pr-4 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -133,6 +123,8 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({ onSearch, onGetL
         <button 
           onClick={handleGetLocationWithGeocoding}
           disabled={isLoading}
+          aria-label="Use current location"
+          aria-busy={isLoading}
           className="p-3 bg-white border border-gray-200 rounded-xl text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all shadow-sm active:scale-[0.98] disabled:opacity-50"
           title="Use current location"
         >

@@ -15,6 +15,7 @@ export const chatInputSchema = z.object({
       })
     )
     .optional(),
+  language: z.string().optional(),
 });
 
 export type ChatInput = z.infer<typeof chatInputSchema>;

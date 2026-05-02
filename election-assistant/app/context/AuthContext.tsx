@@ -20,7 +20,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+      if (!user && typeof window !== 'undefined' && window.localStorage.getItem('mock_auth_bypass') === 'true') {
+        // Dummy user for E2E testing
+        setUser({ uid: 'mock-user-123', email: 'test@example.com' } as User);
+      } else {
+        setUser(user);
+      }
       setLoading(false);
     });
 

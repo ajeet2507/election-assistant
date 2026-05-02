@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, getDocs, limit, doc, setDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@/app/lib/firebase';
 import { useApi } from './useApi';
 
@@ -10,9 +10,10 @@ export interface Message {
   timestamp: Date;
 }
 
-export function useFirestoreChat(chatId: string = 'default') {
+export function useFirestoreChat(chatId: string = 'default', language: string = 'English') {
   const [messages, setMessages] = useState<Message[]>([]);
-  const { data, loading, error, request } = useApi<{ text: string }>('/api/chat', 'POST');
+  const [streamingMessage, setStreamingMessage] = useState<string | null>(null);
+  const { loading, error, stream } = useApi<{ text: string }>('/api/chat', 'POST');
 
   useEffect(() => {
     if (!auth.currentUser) return;
@@ -66,23 +67,53 @@ export function useFirestoreChat(chatId: string = 'default') {
       parts: [{ text: m.content }]
     }));
 
-    // 2. Call the API
+    // 2. Call the Stream
     try {
-      const response = await request({ message: content, history: recentHistory });
+      const reader = await stream({ 
+        message: content, 
+        history: recentHistory,
+        language 
+      });
+      const decoder = new TextDecoder();
+      let fullText = '';
+
+      setStreamingMessage(''); // Initialize stream UI
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        
+        const chunk = decoder.decode(value, { stream: true });
+        fullText += chunk;
+        setStreamingMessage(fullText);
+      }
       
-      // 3. Write AI response to Firestore
-      if (response?.text) {
+      // 3. Write AI response to Firestore once complete
+      if (fullText) {
         await addDoc(messagesRef, {
           role: 'model',
-          content: response.text,
+          content: fullText,
           timestamp: serverTimestamp()
         });
       }
+      setStreamingMessage(null);
     } catch (err) {
       console.error("Error sending message:", err);
-      throw err; // Let the UI handle the error state
+      setStreamingMessage(null);
+      throw err;
     }
   };
 
-  return { messages, loading, error, sendMessage };
+  // Combine Firestore messages with the active stream
+  const allMessages = [...messages];
+  if (streamingMessage !== null) {
+    allMessages.push({
+      id: 'streaming',
+      role: 'model',
+      content: streamingMessage,
+      timestamp: new Date(),
+    });
+  }
+
+  return { messages: allMessages, loading, error, sendMessage };
 }
