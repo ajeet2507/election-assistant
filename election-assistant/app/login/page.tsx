@@ -10,13 +10,17 @@ import { motion } from 'framer-motion';
 import { Vote, Mail, Lock, ArrowRight, Sparkles } from 'lucide-react';
 
 import { useAuth } from '@/app/context/AuthContext';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import Captcha from '@/app/components/Captcha';
+import ReCAPTCHA from 'react-google-recaptcha';
 
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<ReCAPTCHA>(null);
 
   useEffect(() => {
     if (!loading && user) {
@@ -35,6 +39,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (!captchaToken) {
+      setError('Please verify you are not a robot');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
@@ -45,12 +54,19 @@ export default function LoginPage() {
       console.error("Login error:", err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to sign in. Please check your credentials.';
       setError(errorMessage);
+      // Reset captcha on failure
+      captchaRef.current?.reset();
+      setCaptchaToken(null);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
+    if (!captchaToken) {
+      setError('Please verify you are not a robot before using Google login');
+      return;
+    }
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
@@ -58,6 +74,8 @@ export default function LoginPage() {
     } catch (err: unknown) {
       console.error("Google login error:", err);
       setError('Failed to sign in with Google.');
+      captchaRef.current?.reset();
+      setCaptchaToken(null);
     }
   };
 
@@ -116,6 +134,9 @@ export default function LoginPage() {
                   className="w-full pl-12 pr-4 py-4 bg-slate-50 border-none rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:bg-white text-slate-700 transition-all font-medium"
                 />
               </div>
+
+              {/* CAPTCHA Component */}
+              <Captcha ref={captchaRef} onChange={setCaptchaToken} />
             </div>
 
             <div className="flex items-center justify-between px-1">

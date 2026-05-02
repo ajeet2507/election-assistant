@@ -45,6 +45,7 @@ next-env.d.ts
 .swc
 projects.txt
 CLAUDE.md
+AGENTS.md
 
 # Vercel
 .vercel
