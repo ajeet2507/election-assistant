@@ -76,7 +76,9 @@ export default function ProfilePage() {
             <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
                 <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
                 <div className="flex-1 flex flex-col lg:pl-72 h-screen overflow-y-auto transition-all duration-300 relative z-10">
-                    <Navbar onMenuClick={() => setSidebarOpen(true)} />
+                    <header>
+                        <Navbar onMenuClick={() => setSidebarOpen(true)} />
+                    </header>
                     <main className="flex-1 p-6 lg:p-10">
                         <div className="max-w-2xl mx-auto space-y-8">
 

@@ -22,8 +22,8 @@ export const NotificationTabs: React.FC<NotificationTabsProps> = ({ activeTab, s
           className={`relative px-6 py-2.5 text-sm font-bold rounded-xl transition-all duration-300 flex items-center overflow-hidden ${
             activeTab === tab.id 
               ? 'bg-white text-blue-600 shadow-[0_2px_10px_rgba(0,0,0,0.06)]' 
-              : 'text-gray-500 hover:text-gray-700 hover:bg-white/50'
-          }`}
+              : 'text-gray-600 hover:text-gray-700 hover:bg-white/50'
+          } shadow-sm border border-transparent`}
         >
           <span className="relative z-10">{tab.label}</span>
           {tab.count !== undefined && tab.count > 0 && (

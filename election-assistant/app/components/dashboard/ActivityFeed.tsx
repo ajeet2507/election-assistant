@@ -22,12 +22,12 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ isLoading, updates }
   return (
     <div className="lg:col-span-2 flex flex-col space-y-5">
       <div className="flex items-center justify-between px-1">
-        <h3 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+        <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center">
             <Clock className="text-indigo-600" size={16} />
           </span>
           Recent Activity
-        </h3>
+        </h2>
         <Button variant="ghost" size="sm" className="font-bold text-indigo-600 uppercase tracking-widest text-xs">View All</Button>
       </div>
       
@@ -60,7 +60,7 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ isLoading, updates }
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">{update.title}</p>
-                  <p className="text-sm text-slate-400 font-medium mt-0.5">{update.date}</p>
+                  <p className="text-sm text-slate-600 font-medium mt-0.5">{update.date}</p>
                 </div>
                 <ChevronRight className="text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all flex-shrink-0" size={18} />
               </motion.div>

@@ -89,7 +89,9 @@ export default function NotificationsPage() {
         <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
         
         <div className="flex-1 flex flex-col lg:pl-72 h-screen relative z-10 transition-all duration-300">
-          <Navbar onMenuClick={() => setSidebarOpen(true)} />
+          <header>
+            <Navbar onMenuClick={() => setSidebarOpen(true)} />
+          </header>
           
           <main className="flex-1 overflow-y-auto p-6 lg:p-10 relative">
             <div className="max-w-4xl mx-auto">
@@ -98,7 +100,7 @@ export default function NotificationsPage() {
               <div className="mb-10 space-y-6">
                 <div>
                   <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Notifications</h1>
-                  <p className="mt-2 text-lg text-slate-500 font-medium">Manage your election alerts and personal updates.</p>
+                  <p className="mt-2 text-lg text-slate-600 font-medium">Manage your election alerts and personal updates.</p>
                 </div>
                 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-3 rounded-[2rem] border border-slate-100 shadow-sm">
@@ -146,9 +148,9 @@ export default function NotificationsPage() {
                               <h3 className={`text-lg font-bold truncate ${!notif.isRead ? 'text-slate-900' : 'text-slate-600'}`}>
                                 {notif.title}
                               </h3>
-                              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{notif.time}</span>
+                              <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">{notif.time}</span>
                             </div>
-                            <p className="text-slate-500 font-medium leading-relaxed line-clamp-2">
+                            <p className="text-slate-600 font-medium leading-relaxed line-clamp-2">
                               {notif.description}
                             </p>
                           </div>
@@ -172,7 +174,7 @@ export default function NotificationsPage() {
                       </div>
                       <div>
                         <h2 className="text-2xl font-extrabold text-slate-900">Quiet for now</h2>
-                        <p className="text-slate-400 font-medium mt-2">We&apos;ll notify you when there are new updates.</p>
+                        <p className="text-slate-600 font-medium mt-2">We&apos;ll notify you when there are new updates.</p>
                       </div>
                     </div>
                   )}

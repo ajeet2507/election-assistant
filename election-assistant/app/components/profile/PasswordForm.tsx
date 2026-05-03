@@ -40,13 +40,13 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
         </div>
         <div>
           <h2 className="font-bold text-slate-800">Change Password</h2>
-          <p className="text-xs text-slate-400">Requires your current password</p>
+          <p className="text-xs text-slate-600">Requires your current password</p>
         </div>
       </div>
 
       <form onSubmit={onPasswordUpdate} className="space-y-4">
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" htmlFor="currentPassword">
+          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5" htmlFor="currentPassword">
             Current Password
           </label>
           <input
@@ -60,7 +60,7 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" htmlFor="newPassword">
+          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5" htmlFor="newPassword">
             New Password
           </label>
           <input
@@ -74,7 +74,7 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" htmlFor="confirmPassword">
+          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5" htmlFor="confirmPassword">
             Confirm New Password
           </label>
           <input
@@ -93,17 +93,15 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
             Passwords do not match
           </div>
         )}
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
+        <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-2xl transition-colors disabled:opacity-60"
+          className="w-full flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-2xl transition-all disabled:bg-rose-400 shadow-lg shadow-rose-200"
           aria-label="Update password"
         >
           <Lock size={16} />
           {saving ? "Updating..." : "Update Password"}
-        </motion.button>
+        </button>
       </form>
     </motion.div>
   );

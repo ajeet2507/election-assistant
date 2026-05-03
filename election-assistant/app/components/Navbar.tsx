@@ -78,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
           <motion.button 
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="p-3 text-slate-500 hover:text-indigo-600 bg-slate-100/80 rounded-2xl relative transition-all focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            className="p-3 text-slate-600 hover:text-indigo-600 bg-slate-100/80 rounded-2xl relative transition-all focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             aria-label="View notifications"
           >
             <span className="absolute top-2.5 right-2.5 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white animate-pulse" aria-hidden="true" />
@@ -95,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
             aria-expanded={isLangOpen}
             aria-haspopup="true"
             aria-label="Change language"
-            className="p-3 text-slate-500 hover:text-indigo-600 bg-slate-100/80 rounded-2xl transition-all focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            className="p-3 text-slate-600 hover:text-indigo-600 bg-slate-100/80 rounded-2xl transition-all focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
             <Globe className="h-5 w-5" aria-hidden="true" />
           </motion.button>
@@ -157,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
                 aria-orientation="vertical"
               >
                 <div className="p-3 border-b border-slate-100 mb-1" role="presentation">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Account</p>
+                  <p className="text-xs font-bold text-slate-600 uppercase tracking-widest">Account</p>
                 </div>
                 <Link href="/profile" className="w-full flex items-center space-x-3 p-3 rounded-2xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors focus:ring-2 focus:ring-indigo-500 focus:outline-none" role="menuitem">
                   <User className="w-4 h-4" aria-hidden="true" />

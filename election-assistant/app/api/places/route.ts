@@ -52,19 +52,34 @@ export async function POST(req: Request) {
         });
 
         if (!res.ok) {
-            throw new Error("Places API request failed");
+            return NextResponse.json({ 
+                success: false, 
+                error: "Google Places API error" 
+            }, { status: 502 });
         }
 
         const data = await res.json();
 
         // 4. Transform and return results
-        const booths = (data.results || []).slice(0, 10).map((place: any) => ({
-            id: place.place_id,
-            name: place.name,
+        interface GooglePlace {
+            place_id: string;
+            name: string;
+            vicinity?: string;
+            geometry?: {
+                location?: {
+                    lat: number;
+                    lng: number;
+                };
+            };
+        }
+
+        const booths = (data.results || []).slice(0, 10).map((place: GooglePlace, index: number) => ({
+            id: place.place_id || `synthetic-${location.lat}-${location.lng}-${index}`,
+            name: place.name || 'Unknown Location',
             address: place.vicinity || 'Address not available',
             distance: 'Nearby',
-            lat: place.geometry?.location?.lat,
-            lng: place.geometry?.location?.lng
+            lat: place.geometry?.location?.lat || location.lat,
+            lng: place.geometry?.location?.lng || location.lng
         }));
 
         return NextResponse.json({
@@ -76,7 +91,7 @@ export async function POST(req: Request) {
         console.error("Places Proxy Error:", error);
         return NextResponse.json({ 
             success: false, 
-            error: "Failed to fetch nearby booths" 
+            error: "Internal server error during Places lookup" 
         }, { status: 500 });
     }
 }

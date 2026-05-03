@@ -9,12 +9,12 @@ export const AiHub: React.FC = () => {
   return (
     <div className="flex flex-col space-y-5">
       <div className="flex items-center justify-between px-1">
-        <h3 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+        <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center">
             <Sparkles className="text-indigo-600" size={16} />
           </span>
           AI Hub
-        </h3>
+        </h2>
       </div>
 
       <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 shadow-xl shadow-indigo-200/60 relative">
@@ -27,7 +27,7 @@ export const AiHub: React.FC = () => {
               <MessageSquare size={22} className="text-white" />
             </div>
             <div>
-              <h4 className="text-white font-bold text-base leading-tight">AI Assistant</h4>
+              <h3 className="text-white font-bold text-base leading-tight">AI Assistant</h3>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="text-indigo-200 text-xs font-medium">Online & Ready</span>

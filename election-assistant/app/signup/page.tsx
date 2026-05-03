@@ -76,7 +76,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
+    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-full bg-mesh -z-10 opacity-30"></div>
       
       <motion.div 
@@ -110,7 +110,7 @@ export default function SignupPage() {
         <div className="p-8 lg:p-12 flex flex-col justify-center bg-white/90 backdrop-blur-xl lg:bg-transparent rounded-[3rem] lg:rounded-none">
           <div className="mb-10 text-center lg:text-left">
             <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Create Account</h1>
-            <p className="mt-2 text-slate-500 font-medium">Join the Election Assistant today</p>
+            <p className="mt-2 text-slate-600 font-medium">Join the Election Assistant today</p>
           </div>
 
           {authError && (
@@ -185,11 +185,11 @@ export default function SignupPage() {
             <span className="text-sm font-bold text-slate-700">Continue with Google</span>
           </button>
 
-          <p className="mt-8 text-center text-sm text-slate-500 font-medium">
+          <p className="mt-8 text-center text-sm text-slate-600 font-medium">
             Member already? <Link href="/login" className="text-indigo-600 font-bold hover:underline">Log In</Link>
           </p>
         </div>
       </motion.div>
-    </div>
+    </main>
   );
 }

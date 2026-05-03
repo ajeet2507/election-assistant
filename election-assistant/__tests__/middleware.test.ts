@@ -169,3 +169,37 @@ describe('Middleware: geocode rate limit', () => {
         );
     });
 });
+
+// ── Suite 7: Places rate limit ────────────────────────────────────────────────
+describe('Middleware: places rate limit', () => {
+    it('allows up to 20 /api/places requests', async () => {
+        const { middleware, NextResponse } = await freshMiddleware();
+        const req = buildRequest('/api/places', '80.0.0.1');
+
+        for (let i = 0; i < 20; i++) {
+            await middleware(req);
+        }
+
+        expect(NextResponse.next).toHaveBeenCalledTimes(20);
+        expect(NextResponse.json).not.toHaveBeenCalled();
+    });
+
+    it('blocks the 21st /api/places request with 429', async () => {
+        const { middleware, NextResponse } = await freshMiddleware();
+        const req = buildRequest('/api/places', '90.0.0.1');
+
+        for (let i = 0; i < 20; i++) {
+            await middleware(req);
+        }
+
+        const blocked = await middleware(req) as { status: number };
+        expect(blocked.status).toBe(429);
+        expect(NextResponse.json).toHaveBeenCalledWith(
+            expect.objectContaining({ 
+                success: false, 
+                error: 'Too many search requests. Please slow down.' 
+            }),
+            expect.objectContaining({ status: 429 })
+        );
+    });
+});

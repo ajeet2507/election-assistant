@@ -64,6 +64,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       {/* Sidebar Panel */}
       <aside
         id="sidebar-nav"
+        role="navigation"
+        aria-label="Main sidebar navigation"
         className={`
         fixed inset-y-0 left-0 w-72 bg-white border-r border-slate-100 z-50 transform transition-transform duration-500 ease-[cubic-bezier(0.33,1,0.68,1)]
         ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0
@@ -104,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                       flex items-center justify-between p-4 rounded-2xl transition-all duration-300 group
                       ${isActive 
                         ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-200' 
-                        : 'text-slate-500 hover:bg-slate-50 hover:text-indigo-600'}
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'}
                     `}
                   >
                     <div className="flex items-center space-x-4">
@@ -139,7 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               <div className="p-2 bg-white/10 rounded-xl w-fit mb-4">
                 <ShieldCheck className="w-5 h-5 text-indigo-400" />
               </div>
-              <h4 className="font-bold mb-1">Voter ID Verified</h4>
+              <h3 className="font-bold mb-1">Voter ID Verified</h3>
               <p className="text-xs text-slate-400 font-medium">You are eligible to vote in the upcoming general election.</p>
             </div>
           </div>

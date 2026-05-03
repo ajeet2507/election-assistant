@@ -33,13 +33,13 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         </div>
         <div>
           <h2 className="font-bold text-slate-800">Personal Information</h2>
-          <p className="text-xs text-slate-400">Update your display name</p>
+          <p className="text-xs text-slate-600">Update your display name</p>
         </div>
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" htmlFor="displayName">
+          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5" htmlFor="displayName">
             Display Name
           </label>
           <input
@@ -53,11 +53,11 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" htmlFor="email">
+          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5" htmlFor="email">
             Email Address
           </label>
           <div className="relative">
-            <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               id="email"
               type="email"
@@ -69,17 +69,15 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           </div>
           <p className="text-xs text-slate-400 mt-1">Email cannot be changed</p>
         </div>
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
+        <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-2xl transition-colors disabled:opacity-60"
+          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-2xl transition-all disabled:bg-indigo-400 shadow-lg shadow-indigo-200"
           aria-label="Save profile changes"
         >
           <Save size={16} />
           {saving ? "Saving..." : "Save Changes"}
-        </motion.button>
+        </button>
       </form>
     </motion.div>
   );

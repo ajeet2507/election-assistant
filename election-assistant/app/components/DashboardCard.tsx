@@ -50,17 +50,17 @@ export const DashboardCard: React.FC<CardProps> = ({ title, value, subtitle, ico
       </div>
       
       <div className="space-y-1">
-        <h3 
+        <h2 
           id={`card-title-${title.replace(/\s+/g, '-').toLowerCase()}`}
           className="text-sm font-semibold text-slate-500 uppercase tracking-wider"
         >
           {title}
-        </h3>
+        </h2>
         <div className="flex items-baseline space-x-2">
           <span className="text-3xl font-bold text-slate-900 tracking-tight">{value}</span>
         </div>
         {subtitle && (
-          <p className="text-sm text-slate-400 font-medium">{subtitle}</p>
+          <p className="text-sm text-slate-600 font-medium">{subtitle}</p>
         )}
       </div>
     </motion.div>

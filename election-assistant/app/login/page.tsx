@@ -80,7 +80,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
+    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
       {/* Background Decor */}
       <div className="absolute top-0 left-0 w-full h-full bg-mesh -z-10 opacity-30"></div>
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl -z-10 animate-pulse"></div>
@@ -97,7 +97,7 @@ export default function LoginPage() {
             <Vote className="w-10 h-10 text-white" />
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Welcome Back</h1>
-          <p className="mt-2 text-slate-500 font-medium">Log in to your Election Assistant</p>
+          <p className="mt-2 text-slate-600 font-medium">Log in to your Election Assistant</p>
         </div>
 
         <div className="glass-card !bg-white/90 p-8 rounded-[3rem] shadow-2xl border-white">
@@ -142,7 +142,7 @@ export default function LoginPage() {
             <div className="flex items-center justify-between px-1">
               <label className="flex items-center space-x-2 cursor-pointer group">
                 <input type="checkbox" className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                <span className="text-sm font-semibold text-slate-500 group-hover:text-slate-700 transition-colors">Remember me</span>
+                <span className="text-sm font-semibold text-slate-600 group-hover:text-slate-700 transition-colors">Remember me</span>
               </label>
               <button type="button" className="text-sm font-bold text-indigo-600 hover:text-indigo-700">Forgot password?</button>
             </div>
@@ -185,16 +185,16 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="mt-8 text-center text-slate-500 font-medium">
+        <p className="mt-8 text-center text-slate-600 font-medium">
           Don&apos;t have an account? <Link href="/signup" className="text-indigo-600 font-bold hover:underline">Create Account</Link>
         </p>
 
         {/* Footer Info */}
-        <div className="mt-12 flex items-center justify-center space-x-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+        <div className="mt-12 flex items-center justify-center space-x-2 text-[10px] font-bold text-slate-600 uppercase tracking-widest">
           <Sparkles size={12} />
           <span>Secured with Election-Grade Encryption</span>
         </div>
       </motion.div>
-    </div>
+    </main>
   );
 }

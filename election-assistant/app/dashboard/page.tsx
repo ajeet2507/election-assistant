@@ -62,7 +62,9 @@ export default function DashboardPage() {
         <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
         
         <div className="flex-1 flex flex-col lg:pl-72 h-screen overflow-y-auto scroll-smooth transition-all duration-300 relative z-10">
-          <Navbar onMenuClick={() => setSidebarOpen(true)} />
+          <header>
+            <Navbar onMenuClick={() => setSidebarOpen(true)} />
+          </header>
           
           <main className="flex-1 p-6 lg:p-10">
             <div className="max-w-7xl mx-auto space-y-10">
